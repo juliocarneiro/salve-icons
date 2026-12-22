@@ -1,0 +1,58 @@
+name: Publish to npm
+
+# Publishes from CI with npm Trusted Publishing (OIDC): no npm token is stored
+# anywhere, and each version gets a provenance attestation that ties it to
+# this repository and commit.
+#
+# To release, bump the version, update CHANGELOG.md, merge, then push a tag
+# like v0.2.2.
+#
+# One-time setup on npmjs.com: salve-icons → Settings → Trusted Publisher →
+# GitHub Actions, repository juliocarneiro/salve-icons, workflow publish.yml,
+# environment npm, "Allow npm publish" checked.
+#
+# The npm environment only accepts those tags and waits for the maintainer's
+# approval in the Actions tab; a ruleset lets only admins create, move or
+# delete them. A leaked write token alone can't publish.
+on:
+  push:
+    tags: ['v*']
+  # Re-run on a tag from the Actions tab (e.g. after fixing the npm setup).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # OIDC token for npm Trusted Publishing
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # Trusted Publishing needs npm 11.5.1 or newer.
+      - run: npm install -g npm@11.21.3
+      - run: npm run build
+      # The built entry points load and agree on the icon count.
+      - run: node test/smoke.js
+      # Versions already on npm are skipped, so a run can be started again.
+      - name: Publish new versions
+        run: |
+          set -euo pipefail
+          for dir in .; do
+            name=$(node -p "require('$dir/package.json').name")
+            version=$(node -p "require('$dir/package.json').version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "::notice::$name@$version is already on npm, skipping"
+              continue
+            fi
+            npm publish "$dir" --access public --provenance
+          done
