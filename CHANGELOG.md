@@ -2,6 +2,11 @@
 
 All notable changes to salve-icons. The project follows [semantic versioning](https://semver.org/).
 
+## 0.2.2
+
+- First version published from CI with npm Trusted Publishing and a provenance attestation, so you can check which commit it was built from.
+- No changes to the library itself.
+
 ## 0.2.1
 
 - Portuguese search terms for 204 icons (400 new tags), so searching in Portuguese finds what you expect: every arrow and chevron answers to "seta", and terms like "círculo", "quadrado", "estrela", "coração", "usuário", "hambúrguer", "lupa" and "configurações" now match.
